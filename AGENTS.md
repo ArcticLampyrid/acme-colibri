@@ -8,12 +8,28 @@
 7. Make less but more accurate changes. Avoid making trivial changes that do not add value.
 
 ## Programming Style
-- Prefer to use functional style over object-oriented style when possible.
-- Pay attention to data flow and state management. Prefer immutable data structures when possible.
-- Follow SSOT (Single Source of Truth) principle. Avoid duplicating data and logic across the codebase.
+- Taste matters. Form over content; philosophy first, engineering second.
+- Do not write code that merely runs. Write code grounded in programming philosophy, type theory, and orthogonal primitives following MIT Axiomatic Design.
+- Write code that is easy to read and understand.
+- Use PNPM for package management, and PNPX for running packages.
+- Prefer TypeScript than JavaScript.
+- Avoid `try`/`catch` where possible
+- Avoid using the `any` type
+- Prefer pipeline style over imperative style when possible.
+- Pay attention to data flow and state management.
+- Prefer immutable data structures when possible.
+- Follow SSOT (Single Source of Truth) principle. Avoid duplicating large data and logic across the codebase.
+- Validate unknown values once at the boundary that owns them. Pass typed values inward instead of repeating `typeof value === "object"` and property-existence checks. Do not defensively revalidate values already guaranteed by a schema, constructor, or internal type.
+- Before adding complexity for a speculative or vanishingly unlikely race or security edge case, explain the concrete failure mode, likelihood, and complexity cost to the user and get their buy-in. Do not silently expand scope for theoretical robustness.
 - Write modular code. Break down large functions into smaller, reusable functions. But avoid creating too many small functions that make the code hard to follow.
+- Do not extract single-use helpers preemptively. Inline the logic at the call site unless the helper is reused, hides a genuinely complex boundary, or has a clear independent name that improves the caller.
 - Keep related data and functions together. Prefer to use AoS (Array of Structures) over SoA (Structure of Arrays) when it improves code clarity.
 - Keep performance in mind, but do not sacrifice code readability for minor performance gains.
+- Never create functions for too short code.
+- Use Fail-fast principle. Don't hesitate to throw exceptions. Don't fill two many default values.
+- Use DDD (Domain-Driven Design) principles.
+- Move fast and break things. Don't be afraid of regression, it will be carefully tested before release.
+- Adopt reusable primitives if possible.
 
 ## Testing
 - Avoid mocks as much as possible, you shouldn't be using globalThis.\* at all unless it's the only option.
