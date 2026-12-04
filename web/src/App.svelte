@@ -1,42 +1,68 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { api, type Session } from "./lib/api";
-  import AccessPoints from "./lib/AccessPoints.svelte";
-  import Login from "./lib/Login.svelte";
-  import ZoneProviders from "./lib/ZoneProviders.svelte";
+  import { Button } from "@ui-sdk/svelte/button";
+  import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
+  import { onMount, untrack } from "svelte";
+  import type { Fetcher } from "./lib/api";
+  import DisabledNotice from "./lib/auth/DisabledNotice.svelte";
+  import { takeLoginError } from "./lib/auth/login-error";
+  import LoginView from "./lib/auth/LoginView.svelte";
+  import Icon from "./lib/components/Icon.svelte";
+  import Notification from "./lib/components/Notification.svelte";
+  import ShellHeader from "./lib/components/ShellHeader.svelte";
+  import { createI18n, setI18n } from "./lib/i18n/index.svelte";
+  import { AppStore, setStore } from "./lib/store.svelte";
+  import Workspace from "./lib/Workspace.svelte";
 
-  let session = $state<Session | null>(null);
-  let tab = $state<"access-points" | "zone-providers">("access-points");
+  interface Props {
+    fetcher?: Fetcher;
+  }
 
-  const refresh = async () => (session = await api<Session>("GET", "/api/auth/session"));
-  const logout = async () => {
-    await api("POST", "/api/auth/logout");
-    await refresh();
-  };
+  let { fetcher = (input, init) => fetch(input, init) }: Props = $props();
+  const store = setStore(new AppStore(untrack(() => fetcher)));
+  const i18n = setI18n(createI18n());
+  const loginError = takeLoginError();
 
-  onMount(refresh);
+  onMount(() => {
+    store.refreshSession();
+  });
 </script>
 
-{#if !session}
-  <main><p class="muted">Loading…</p></main>
-{:else if session.mode === "disabled"}
-  <main class="center card">
-    <h2>Admin interface disabled</h2>
-    <p class="muted">Configure <code>OIDC_ISSUER</code> (+ client id/secret) or <code>ADMIN_PASSWORD</code> and redeploy.</p>
-  </main>
-{:else if !session.user}
-  <Login mode={session.mode} onlogin={refresh} />
-{:else}
-  <main>
-    <header>
-      <h1>acme-colibri</h1>
-      <nav>
-        <button class="tab" aria-current={tab === "access-points" ? "page" : undefined} onclick={() => (tab = "access-points")}>Access points</button>
-        <button class="tab" aria-current={tab === "zone-providers" ? "page" : undefined} onclick={() => (tab = "zone-providers")}>Zone providers</button>
-      </nav>
-      <span class="muted">{session.user}</span>
-      <button onclick={logout}>Log out</button>
-    </header>
-    {#if tab === "access-points"}<AccessPoints />{:else}<ZoneProviders />{/if}
-  </main>
-{/if}
+<ShellHeader />
+
+<main class="main">
+  {#if store.session === null}
+    {#if store.sessionError}
+      <div class="tile auth-tile">
+        <Notification kind="error" title={i18n.t("auth.sessionError")}>
+          {store.sessionError}
+          {#snippet actions()}
+            <Button data-variant="tertiary" data-size="sm" onclick={() => store.refreshSession()}>
+              {i18n.t("common.retry")}
+            </Button>
+          {/snippet}
+        </Notification>
+      </div>
+    {:else}
+      <div class="tile auth-tile loading" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        {i18n.t("common.loading")}
+      </div>
+    {/if}
+  {:else if store.session.mode === "disabled"}
+    <DisabledNotice />
+  {:else if store.session.user === null}
+    <LoginView mode={store.session.mode} {loginError} />
+  {:else}
+    <Workspace />
+  {/if}
+</main>
+
+<ToastRegion toaster={store.toaster} side="bottom" align="end">
+  <Toast>
+    <div class="toast-text">
+      <ToastTitle />
+      <ToastDescription />
+    </div>
+    <ToastClose data-variant="ghost" data-icon-only aria-label={i18n.t("common.close")}><Icon name="close" /></ToastClose>
+  </Toast>
+</ToastRegion>
