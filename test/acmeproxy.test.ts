@@ -9,19 +9,19 @@ afterEach(() => vi.restoreAllMocks());
 
 /** Minimal Cloudflare API double with one zone `main.com`. */
 function cloudflareDouble(opts: { existing?: { id: string; content: string }[]; createError?: number } = {}) {
-  return stubFetch((url, init) => {
-    expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${CF_TOKEN}`);
+  return stubFetch(({ url, method, headers }) => {
+    expect(headers.get("Authorization")).toBe(`Bearer ${CF_TOKEN}`);
     const { pathname } = url;
-    if (pathname === "/client/v4/zones/zone1/dns_records" && init?.method === "POST") {
+    if (pathname === "/client/v4/zones/zone1/dns_records" && method === "POST") {
       return opts.createError
         ? jsonResponse({ success: false, errors: [{ code: opts.createError, message: "An identical record already exists." }] }, 400)
         : jsonResponse({ success: true, result: { id: "rec1" } });
     }
-    if (pathname === "/client/v4/zones/zone1/dns_records" && (init?.method ?? "GET") === "GET") {
+    if (pathname === "/client/v4/zones/zone1/dns_records" && method === "GET") {
       return jsonResponse({ success: true, result: opts.existing ?? [] });
     }
-    if (init?.method === "DELETE") return jsonResponse({ success: true, result: { id: "x" } });
-    throw new Error(`unexpected request ${init?.method} ${url}`);
+    if (method === "DELETE") return jsonResponse({ success: true, result: { id: "x" } });
+    throw new Error(`unexpected request ${method} ${url}`);
   });
 }
 
@@ -40,7 +40,7 @@ describe("acmeproxy standard mode", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url.pathname).toBe("/client/v4/zones/zone1/dns_records");
     const create = calls.find((c) => c.method === "POST")!;
-    expect(create.body).toMatchObject({ type: "TXT", name: "_acme-challenge.sub.main.com", content: VALUE });
+    expect(create.json).toMatchObject({ type: "TXT", name: "_acme-challenge.sub.main.com", content: VALUE });
   });
 
   it("accepts form-encoded requests from HTTPREQ adapters", async () => {
@@ -54,7 +54,7 @@ describe("acmeproxy standard mode", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ fqdn: "_acme-challenge.main.com.", value: VALUE });
-    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ name: "_acme-challenge.main.com", content: VALUE });
+    expect(calls.find((call) => call.method === "POST")?.json).toMatchObject({ name: "_acme-challenge.main.com", content: VALUE });
   });
 
   it("treats an already existing identical record as success", async () => {
@@ -102,7 +102,7 @@ describe("acmeproxy raw mode (Lego httpreq)", () => {
     );
     expect(res.status).toBe(200);
     const expected = base64urlEncode(await sha256(keyAuth));
-    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ name: "_acme-challenge.main.com", content: expected });
+    expect(calls.find((c) => c.method === "POST")!.json).toMatchObject({ name: "_acme-challenge.main.com", content: expected });
   });
 
   it("derives fqdn and value from domain + keyAuth", async () => {
@@ -116,7 +116,7 @@ describe("acmeproxy raw mode (Lego httpreq)", () => {
     );
     expect(res.status).toBe(200);
     const expected = base64urlEncode(await sha256(keyAuth));
-    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ name: "_acme-challenge.main.com", content: expected });
+    expect(calls.find((c) => c.method === "POST")!.json).toMatchObject({ name: "_acme-challenge.main.com", content: expected });
   });
 });
 

@@ -29,18 +29,52 @@ export async function adminCookie(overrides: Partial<Bindings>): Promise<string>
     .join("; ");
 }
 
-type Handler = (url: URL, init?: RequestInit) => Response | Promise<Response>;
+/** One outbound request seen by `stubFetch`, normalized from either `fetch(url, init)` or `fetch(Request)`. */
+export type FetchCall = {
+  url: URL;
+  method: string;
+  headers: Headers;
+  /** Raw body text; `undefined` without a body. */
+  body: string | undefined;
+  /** `body` parsed as JSON; `undefined` when it is absent or not JSON. */
+  json: unknown;
+  /** The `init` argument as passed (e.g. for `redirect` and `signal`). */
+  init: RequestInit | undefined;
+};
 
-/** Replace global fetch; unmatched URLs throw so tests never reach the network. */
-export function stubFetch(handler: Handler) {
-  const calls: { url: URL; method: string; body: unknown }[] = [];
+type Handler = (call: FetchCall) => Response | Promise<Response>;
+
+const parseJson = (text: string | undefined): unknown => {
+  try {
+    return text === undefined ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/** Replace global fetch and record every call; a handler that throws makes fetch reject, so tests never reach the network. */
+export function stubFetch(handler: Handler): FetchCall[] {
+  const calls: FetchCall[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    calls.push({ url, method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body });
-    return handler(url, init);
+    const req = new Request(input, init);
+    // Decode bytes ourselves: workerd warns when .text() reads a form-encoded body.
+    const body = req.body === null ? undefined : new TextDecoder().decode(await req.arrayBuffer());
+    const call = { url: new URL(req.url), method: req.method, headers: req.headers, body, json: parseJson(body), init };
+    calls.push(call);
+    return handler(call);
   });
   return calls;
 }
+
+/** Handler dispatching on `"METHOD origin/path"` (query ignored), e.g. `"POST https://api.example.com/records"`. Unmatched requests throw. */
+export const routes =
+  (table: Record<string, Handler>): Handler =>
+  (call) => {
+    const key = `${call.method} ${call.url.origin}${call.url.pathname}`;
+    const route = Object.hasOwn(table, key) ? table[key] : undefined;
+    if (!route) throw new Error(`unexpected request ${key}`);
+    return route(call);
+  };
 
 export const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

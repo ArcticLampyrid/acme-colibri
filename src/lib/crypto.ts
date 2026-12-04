@@ -31,7 +31,7 @@ export async function sha256(data: string | Uint8Array<ArrayBuffer>): Promise<Ui
   return new Uint8Array(await crypto.subtle.digest("SHA-256", input));
 }
 
-export const sha256Hex = async (data: string): Promise<string> => toHex(await sha256(data));
+export const sha256Hex = async (data: string | Uint8Array<ArrayBuffer>): Promise<string> => toHex(await sha256(data));
 
 /** Constant-time comparison. Lengths are public (we only compare fixed-size digests). */
 export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {

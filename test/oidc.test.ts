@@ -59,7 +59,7 @@ async function fakeIdp(claims: Record<string, unknown>, opts: { userinfo?: Recor
   const seen: { authorize?: URL; tokenBody?: URLSearchParams; tokenAuth?: string } = {};
   let nonce = "";
 
-  const calls = stubFetch(async (url, init) => {
+  const calls = stubFetch(async ({ url, body, headers }) => {
     if (url.pathname === "/.well-known/openid-configuration") {
       return jsonResponse({
         issuer: ISSUER,
@@ -72,8 +72,8 @@ async function fakeIdp(claims: Record<string, unknown>, opts: { userinfo?: Recor
     if (url.pathname === "/jwks") return jsonResponse({ keys: [jwk] });
     if (url.pathname === "/userinfo") return jsonResponse(opts.userinfo);
     if (url.pathname === "/token") {
-      seen.tokenBody = new URLSearchParams(init!.body as URLSearchParams);
-      seen.tokenAuth = (init!.headers as Record<string, string>).Authorization;
+      seen.tokenBody = new URLSearchParams(body);
+      seen.tokenAuth = headers.get("Authorization") ?? undefined;
       const idToken = await new SignJWT({ nonce, ...claims })
         .setProtectedHeader({ alg: "RS256", kid: "k1" })
         .setIssuer(ISSUER).setAudience(opts.idTokenAudience ?? "colibri").setSubject("user-1")

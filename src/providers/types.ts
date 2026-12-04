@@ -33,5 +33,5 @@ export type ProviderDefinition = {
   create(values: Record<string, string>): DnsProvider;
 };
 
-/** Upstream failure; `message` is safe to return to ACME clients (never contains credentials). */
+/** Upstream failure; `message` is returned to ACME clients. It must never contain a credential. */
 export class ProviderError extends Error {}
