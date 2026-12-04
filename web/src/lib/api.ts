@@ -9,14 +9,24 @@ export class ApiError extends Error {
 
 export type AuthMode = "oidc" | "passcode" | "disabled";
 export type Session = { mode: AuthMode; user: string | null };
-export type ProviderField = { name: string; label: string; secret: boolean };
+// Mirrors `ProviderField` in src/providers/types.ts (see spec/dns-providers.md).
+export type ProviderField = {
+  name: string;
+  label: string;
+  secret: boolean;
+  optional?: boolean;
+  multiline?: boolean;
+  format?: "domain" | "https_base_url";
+  hint?: string;
+};
 export type ProviderType = { type: string; label: string; fields: ProviderField[] };
 export type ZoneProvider = { id: string; type: string; config: Record<string, string>; createdAt: string; updatedAt: string };
 export type AccessPoint = { id: string; provides: Record<string, string>; createdAt: string; updatedAt: string };
 export type KeyReveal = { accessPoint: AccessPoint; key: string };
 export type FieldValues = Record<string, string>;
 export type ZoneProviderCreate = { id: string; type: string; config: FieldValues; secrets: FieldValues };
-export type ZoneProviderPatch = { config?: FieldValues; secrets?: FieldValues };
+// `null` clears an optional field.
+export type ZoneProviderPatch = { config?: Record<string, string | null>; secrets?: FieldValues };
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 

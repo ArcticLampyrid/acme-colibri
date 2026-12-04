@@ -5,6 +5,7 @@
   import { Input } from "@ui-sdk/svelte/input";
   import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@ui-sdk/svelte/password-input";
   import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from "@ui-sdk/svelte/select";
+  import { Textarea } from "@ui-sdk/svelte/textarea";
   import { untrack } from "svelte";
   import { ApiError, errorMessage, own, validationErrors, type FieldValues } from "../api";
   import { ID_PATTERN } from "../access-points/mappings";
@@ -25,7 +26,9 @@
 
   const editing = untrack(() => (target.mode === "edit" ? target.provider : null));
   let id = $state(editing?.id ?? "");
-  let type = $state(editing?.type ?? store.providerTypes[0]?.type ?? "");
+  // Preselect only an unambiguous type, so a provider is never created with a type nobody chose.
+  const onlyType = untrack(() => (store.providerTypes.length === 1 ? store.providerTypes[0]!.type : ""));
+  let type = $state(editing?.type ?? onlyType);
   const typeDef = $derived(store.providerTypes.find((t) => t.type === type));
   let values = $state.raw<FieldValues>(initialValues(untrack(() => typeDef), editing?.config));
   let errors = $state.raw<FieldValues>({});
@@ -123,7 +126,9 @@
       <Field>
         <FieldLabel>{i18n.t("zpForm.type")}</FieldLabel>
         <Select items={typeItems} bind:value={() => type, (next) => selectType(String(next ?? ""))} required>
-          <SelectTrigger class="select-trigger"><SelectValue /><Icon name="chevronDown" /></SelectTrigger>
+          <SelectTrigger class="select-trigger">
+            <SelectValue placeholder={i18n.t("zpForm.typePlaceholder")} /><Icon name="chevronDown" />
+          </SelectTrigger>
           <SelectContent>
             {#each typeItems as item (item.value)}
               <SelectItem value={item.value}>
@@ -139,9 +144,11 @@
     {#each typeDef?.fields ?? [] as field (field.name)}
       {const label = $derived(field.label || field.name)}
       {const message = $derived(own(errors, field.name))}
+      {const required = $derived(!field.optional && !(field.secret && editing))}
+      {const bound = { get: () => own(values, field.name) ?? "", set: (next: string) => setValue(field.name, next) }}
       <Field name={`${field.secret ? "secrets" : "config"}.${field.name}`} invalid={message ? true : undefined}>
         <div class="label-row">
-          <FieldLabel>{label}</FieldLabel>
+          <FieldLabel>{field.optional ? i18n.t("zpForm.optionalLabel", { field: label }) : label}</FieldLabel>
           {#if field.secret && editing}
             {#if own(values, field.name)}
               <span class="tag" data-tone="blue">{i18n.t("zpForm.secretReplace")}</span>
@@ -150,25 +157,29 @@
             {/if}
           {/if}
         </div>
-        {#if field.secret}
-          <PasswordInput
-            bind:value={() => own(values, field.name) ?? "", (next) => setValue(field.name, next)}
-            required={!editing}
-            autoComplete="new-password"
-          >
+        {#if field.multiline}
+          <Textarea
+            bind:value={bound.get, bound.set}
+            rows={6}
+            {required}
+            placeholder={field.secret && editing ? i18n.t("zpForm.secretKeep") : undefined}
+            autocomplete="off"
+            spellcheck={false}
+            data-agent-hidden={field.secret ? true : undefined}
+          />
+        {:else if field.secret}
+          <PasswordInput bind:value={bound.get, bound.set} {required} autoComplete="new-password">
             <PasswordInputControl placeholder={editing ? i18n.t("zpForm.secretKeep") : undefined} spellcheck={false} />
             <PasswordInputToggle aria-label={i18n.t("common.showSecret", { field: label })}>
               {#snippet children(state)}<Icon name={state.visible ? "viewOff" : "view"} />{/snippet}
             </PasswordInputToggle>
           </PasswordInput>
-          <FieldDescription>{i18n.t(editing ? "zpForm.secretHelp" : "zpForm.secretCreateHelp")}</FieldDescription>
         {:else}
-          <Input
-            bind:value={() => own(values, field.name) ?? "", (next) => setValue(field.name, next)}
-            required
-            autocomplete="off"
-            spellcheck={false}
-          />
+          <Input bind:value={bound.get, bound.set} {required} autocomplete="off" spellcheck={false} />
+        {/if}
+        {#if field.hint}<FieldDescription>{field.hint}</FieldDescription>{/if}
+        {#if field.secret}
+          <FieldDescription>{i18n.t(editing ? "zpForm.secretHelp" : "zpForm.secretCreateHelp")}</FieldDescription>
         {/if}
         <FieldError match="valueMissing">{i18n.t("zpForm.fieldRequired", { field: label })}</FieldError>
         {#if message}<FieldError match>{message}</FieldError>{/if}

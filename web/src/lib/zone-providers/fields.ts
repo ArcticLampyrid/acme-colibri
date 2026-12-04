@@ -28,9 +28,14 @@ export const createPayload = (typeDef: ProviderType, values: FieldValues) => ({
 });
 
 // Blank secret fields are left out, so the server keeps their stored values.
+// Blank optional public fields are sent as `null`, so the server clears them.
 export function patchPayload(typeDef: ProviderType, values: FieldValues): ZoneProviderPatch {
   const { config, secrets } = createPayload(typeDef, values);
-  return Object.keys(secrets).length > 0 ? { config, secrets } : { config };
+  const cleared = typeDef.fields
+    .filter((f) => !f.secret && f.optional && !Object.hasOwn(config, f.name))
+    .map((f) => [f.name, null] as const);
+  const patch = { ...config, ...Object.fromEntries(cleared) };
+  return Object.keys(secrets).length > 0 ? { config: patch, secrets } : { config: patch };
 }
 
 export const initialValues = (typeDef: ProviderType | undefined, config: FieldValues = {}): FieldValues =>

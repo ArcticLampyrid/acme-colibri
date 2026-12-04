@@ -1,7 +1,7 @@
-import { screen, within } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { accessPoint, createBackend, renderApp, zoneProvider } from "./backend";
+import { accessPoint, createBackend, renderApp, route53, zoneProvider } from "./backend";
 import type { ProviderType } from "../lib/api";
 
 beforeEach(() => localStorage.clear());
@@ -143,6 +143,9 @@ test("switching the type clears values, so a secret never becomes public config"
   await user.click(screen.getByRole("button", { name: "New zone provider" }));
   const dialog = await screen.findByRole("dialog", { name: "Add a zone provider" });
   await user.type(within(dialog).getByLabelText("Zone provider ID"), "switched");
+  expect(within(dialog).queryByLabelText("Token")).toBeNull(); // several types: none is preselected
+  await user.click(within(dialog).getByRole("combobox", { name: "Provider type" }));
+  await user.click(await screen.findByRole("option", { name: "Alpha" }));
   await user.type(within(dialog).getByLabelText("Token"), "s3cret");
   await user.click(within(dialog).getByRole("combobox", { name: "Provider type" }));
   await user.click(await screen.findByRole("option", { name: "Beta" }));
@@ -197,4 +200,55 @@ test("field names that exist on Object.prototype work on create and edit", async
   await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
   await screen.findAllByText("Zone provider proto saved");
   expect(backend.lastRequest("PATCH")?.body).toEqual({ config: { constructor: "c1" } });
+});
+
+test("optional fields may stay blank and are cleared on edit; multiline secrets keep newlines", async () => {
+  const types: ProviderType[] = [
+    {
+      type: "gcloud",
+      label: "Google Cloud DNS",
+      fields: [
+        { name: "project", label: "Project ID", secret: false, optional: true, hint: "Default: project of the service account" },
+        { name: "service_account", label: "Service account JSON", secret: true, multiline: true },
+      ],
+    },
+    route53,
+  ];
+  const json = '{\n  "type": "service_account"\n}';
+  const backend = createBackend({ types });
+  await renderApp(backend);
+  const user = await openZoneProviders();
+
+  await user.click(screen.getByRole("button", { name: "New zone provider" }));
+  let dialog = await screen.findByRole("dialog", { name: "Add a zone provider" });
+  await user.type(within(dialog).getByLabelText("Zone provider ID"), "gdns");
+  await user.click(within(dialog).getByRole("combobox", { name: "Provider type" }));
+  await user.click(await screen.findByRole("option", { name: "Google Cloud DNS" }));
+  expect((within(dialog).getByLabelText("Project ID (optional)") as HTMLInputElement).required).toBe(false);
+  expect(within(dialog).getByText("Default: project of the service account")).toBeTruthy();
+  const account = within(dialog).getByLabelText("Service account JSON") as HTMLTextAreaElement;
+  expect([account.tagName, account.required, account.hasAttribute("data-agent-hidden")]).toEqual(["TEXTAREA", true, true]);
+  await user.click(account);
+  await user.paste(json);
+  await user.click(within(dialog).getByRole("button", { name: "Create" }));
+
+  await screen.findByText("Zone provider gdns saved");
+  expect(backend.lastRequest("POST")?.body).toEqual({ id: "gdns", type: "gcloud", config: {}, secrets: { service_account: json } });
+
+  await user.click(screen.getByRole("button", { name: "Edit zone provider gdns" }));
+  dialog = await screen.findByRole("dialog", { name: "Update zone provider gdns" });
+  expect((within(dialog).getByLabelText("Service account JSON") as HTMLTextAreaElement).value).toBe("");
+  await user.type(within(dialog).getByLabelText("Project ID (optional)"), "p-1");
+  await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(dialog.isConnected).toBe(false));
+  expect(backend.lastRequest("PATCH")?.body).toEqual({ config: { project: "p-1" } });
+  expect(within(row("gdns")).getByText("p-1")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Edit zone provider gdns" }));
+  dialog = await screen.findByRole("dialog", { name: "Update zone provider gdns" });
+  await user.clear(within(dialog).getByLabelText("Project ID (optional)"));
+  await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(dialog.isConnected).toBe(false));
+  expect(backend.lastRequest("PATCH")?.body).toEqual({ config: { project: null } });
+  expect(within(row("gdns")).queryByText("p-1")).toBeNull();
 });

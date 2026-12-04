@@ -155,6 +155,8 @@ export const zhCN: Catalog = {
   "zpForm.type": "Provider 类型",
   "zpForm.typeLocked": "创建后无法更改类型。",
   "zpForm.typeUnavailable": "服务器已不再支持类型 \"{type}\"，无法编辑此 Zone Provider。",
+  "zpForm.typePlaceholder": "选择 Provider 类型",
+  "zpForm.optionalLabel": "{field}（可选）",
   "zpForm.fieldRequired": "请输入{field}。",
   "zpForm.secretConfigured": "已配置",
   "zpForm.secretReplace": "将被替换",

@@ -154,6 +154,8 @@ export const en = {
   "zpForm.type": "Provider type",
   "zpForm.typeLocked": "You cannot change the type after creation.",
   "zpForm.typeUnavailable": "The server does not support the type \"{type}\" anymore. You cannot edit this zone provider.",
+  "zpForm.typePlaceholder": "Select a provider type",
+  "zpForm.optionalLabel": "{field} (optional)",
   "zpForm.fieldRequired": "Enter a value for {field}.",
   "zpForm.secretConfigured": "Configured",
   "zpForm.secretReplace": "Will be replaced",

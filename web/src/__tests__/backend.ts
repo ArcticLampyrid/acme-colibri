@@ -67,20 +67,26 @@ const fail = (status: number, message: string): never => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// The same rules as `fieldSchemas` in src/providers: exactly the type's fields, or a subset when partial.
-function fieldValues(type: ProviderType, secret: boolean, raw: unknown, partial: boolean): FieldValues {
+// The same rules as `fieldSchemas` in src/providers (without `format` and length limits): the type's fields,
+// optional ones may be left out; when partial, any subset, and `null` clears an optional field.
+function fieldValues(type: ProviderType, secret: boolean, raw: unknown, partial: boolean): Record<string, string | null> {
   const path = secret ? "secrets" : "config";
   if (raw === undefined && partial) return {};
   if (!isRecord(raw)) return fail(400, `${path}: expected object`);
-  const names = type.fields.filter((f) => f.secret === secret).map((f) => f.name);
-  for (const key of Object.keys(raw)) if (!names.includes(key)) fail(400, `${path}: unrecognized key "${key}"`);
-  for (const name of names) {
-    const value = Object.hasOwn(raw, name) ? raw[name] : undefined;
-    if (value === undefined && partial) continue;
-    if (typeof value !== "string" || value.trim() === "") fail(400, `${path}.${name}: Too small`);
+  const fields = type.fields.filter((f) => f.secret === secret);
+  for (const key of Object.keys(raw)) if (!fields.some((f) => f.name === key)) fail(400, `${path}: unrecognized key "${key}"`);
+  for (const field of fields) {
+    const value = Object.hasOwn(raw, field.name) ? raw[field.name] : undefined;
+    if (value === undefined && (partial || field.optional)) continue;
+    if (value === null && partial && field.optional) continue;
+    if (typeof value !== "string" || value.trim() === "") fail(400, `${path}.${field.name}: Too small`);
+    else if (!field.multiline && /[\r\n]/.test(value)) fail(400, `${path}.${field.name}: must be a single line`);
   }
-  return raw as FieldValues;
+  return raw as Record<string, string | null>;
 }
+
+const merge = (current: FieldValues, patch: Record<string, string | null>): FieldValues =>
+  Object.fromEntries(Object.entries({ ...current, ...patch }).filter((entry): entry is [string, string] => entry[1] !== null));
 
 // An in-memory stand-in for the Worker's auth and admin API: same routes, bodies and status codes.
 export function createBackend(options: BackendOptions = {}) {
@@ -142,8 +148,8 @@ export function createBackend(options: BackendOptions = {}) {
         if (!isRecord(body)) return fail(400, "body: expected object");
         const id = requireId(body.id);
         const type = types.find((t) => t.type === body.type) ?? fail(400, `unknown provider type "${String(body.type)}"`);
-        const config = fieldValues(type, false, body.config, false);
-        const secret = fieldValues(type, true, body.secrets, false);
+        const config = merge({}, fieldValues(type, false, body.config, false));
+        const secret = merge({}, fieldValues(type, true, body.secrets, false));
         if (zoneProviders.has(id)) fail(409, `zone provider "${id}" already exists`);
         const created = zoneProvider(id, type.type, config);
         zoneProviders.set(id, created);
@@ -158,9 +164,9 @@ export function createBackend(options: BackendOptions = {}) {
         const existing = zoneProviders.get(id!) ?? fail(404, `zone provider "${id}" not found`);
         const type = types.find((t) => t.type === existing.type) ?? fail(400, `unknown provider type "${existing.type}"`);
         if (!isRecord(body)) return fail(400, "body: expected object");
-        const updated = { ...existing, config: { ...existing.config, ...fieldValues(type, false, body.config, true) } };
+        const updated = { ...existing, config: merge(existing.config, fieldValues(type, false, body.config, true)) };
         zoneProviders.set(existing.id, updated);
-        secrets.set(existing.id, { ...secrets.get(existing.id), ...fieldValues(type, true, body.secrets, true) });
+        secrets.set(existing.id, merge(secrets.get(existing.id) ?? {}, fieldValues(type, true, body.secrets, true)));
         return [200, updated];
       },
     },

@@ -426,6 +426,7 @@ pre {
 }
 
 [data-slot="input"],
+[data-slot="textarea"],
 [data-slot="password-input"],
 [data-slot="select-trigger"].select-trigger {
   width: 100%;
@@ -442,12 +443,23 @@ pre {
   padding: 0 1rem;
 }
 
+/* Multiline provider fields hold PEM keys or JSON documents. */
+[data-slot="textarea"] {
+  display: block;
+  padding: 0.6875rem 1rem;
+  font-family: var(--cds-font-mono);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
 [data-slot="input"]::placeholder,
+[data-slot="textarea"]::placeholder,
 [data-slot="password-input-control"]::placeholder {
   color: var(--cds-text-placeholder);
 }
 
 [data-slot="input"]:hover,
+[data-slot="textarea"]:hover,
 [data-slot="password-input"]:hover,
 [data-slot="select-trigger"].select-trigger:hover {
   background: var(--cds-field-hover);
@@ -459,6 +471,7 @@ pre {
 }
 
 [data-slot="input"][aria-invalid="true"],
+[data-slot="textarea"][aria-invalid="true"],
 [data-slot="password-input"]:has([aria-invalid="true"]),
 [data-slot="select-trigger"].select-trigger[aria-invalid="true"] {
   outline: 2px solid var(--cds-error);
@@ -466,6 +479,7 @@ pre {
 }
 
 [data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
 [data-slot="password-input"]:has(:focus-visible),
 [data-slot="select-trigger"].select-trigger:focus-visible {
   outline: 2px solid var(--cds-focus);
