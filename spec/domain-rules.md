@@ -6,7 +6,7 @@ Implemented in `src/lib/fqdn.ts`.
 
 ## Normalization (`normalizeFqdn`)
 
-Applied to request names and to stored suffixes:
+All name handling (request names, stored suffixes, and any new name-handling paths) must go through `normalizeFqdn`:
 
 1. trim, lowercase;
 2. reject empty/oversized input or any of whitespace `/ \ ? # @ : [ ] % < > | ^ " ' \` { } *`;
@@ -18,7 +18,7 @@ Anything else (empty labels, `a..b`, ports, paths, IPs, wildcards) → invalid.
 
 ## Operation scope
 
-A record name is acceptable only if it is `_acme-challenge.<domain>` with a non-empty `<domain>`. Record type is always TXT; the value is any non-empty string ([acmeproxy-protocol](acmeproxy-protocol.md)).
+A record name is acceptable only if it is `_acme-challenge.<domain>` with a non-empty `<domain>`. Only `_acme-challenge.<domain>` TXT operations may reach a DNS provider; the value is any non-empty string ([acmeproxy-protocol](acmeproxy-protocol.md)).
 
 ## Suffix matching
 

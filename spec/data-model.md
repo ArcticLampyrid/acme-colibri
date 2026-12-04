@@ -2,7 +2,7 @@
 
 [Index](README.md) · Related: [security](security.md), [domain-rules](domain-rules.md), [dns-providers](dns-providers.md), [admin-api](admin-api.md)
 
-Schema: `migrations/0001_init.sql` (D1, foreign keys enforced). Timestamps are ISO-8601 UTC strings.
+Schema: `migrations/0001_init.sql` (D1, foreign keys enforced). Timestamps are ISO-8601 UTC strings. D1 schema changes go in a new numbered file in `migrations/` (never edit applied migrations); update this document when the schema changes.
 
 ## Ids
 

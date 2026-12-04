@@ -24,4 +24,4 @@ D1 binding is `DB`; static assets binding is `ASSETS`.
 | `OIDC_GROUPS_CLAIM` | var | no | Default `groups`. Exact claim name first, otherwise dotted path (e.g. `realm_access.roles`). Value may be an array or a string. |
 | `SESSION_TTL_SECONDS` | var | no | Default 28800 (8 h); range 60 – 2 592 000. |
 
-Mode selection: `OIDC_ISSUER` set → OIDC; else `ADMIN_PASSWORD` set → passcode; else the admin interface is **disabled** (admin API `503`, the UI shows a notice) while the ACME proxy keeps working. Only one mode is active at a time.
+Mode selection (derived from env in `src/config.ts`): `OIDC_ISSUER` set → OIDC; else `ADMIN_PASSWORD` set → passcode; else the admin interface is **disabled** (admin API `503`, the UI shows a notice) while the ACME proxy keeps working. Only one mode is active at a time.

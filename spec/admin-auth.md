@@ -6,7 +6,7 @@ Mode is chosen by configuration ([configuration](configuration.md)): OIDC (prima
 
 ## Passcode mode
 
-`POST /api/auth/login {password}` compares against the `ADMIN_PASSWORD` Worker secret (stored in cleartext) in constant time (SHA-256 digests via `timingSafeEqual`, so length is not leaked). Wrong → `401`. No password hashing is used: it is deliberately cheap so it fits the free plan's 10 ms CPU limit, so choose a long random password. Brute-force throttling is not built in — add a Cloudflare rate-limiting rule on `/api/auth/login`.
+`POST /api/auth/login {password}` compares against the `ADMIN_PASSWORD` Worker secret (stored in cleartext) in constant time (SHA-256 digests via `timingSafeEqual`, so length is not leaked). Wrong → `401`. No password hashing is used because slow KDFs such as Argon2id exceed the Workers free plan's 10 ms CPU limit, so choose a long random password. Brute-force throttling is not built in — add a Cloudflare rate-limiting rule on `/api/auth/login`.
 
 ## OIDC mode
 

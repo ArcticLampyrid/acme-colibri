@@ -1,6 +1,6 @@
 # Admin API
 
-[Index](README.md) · Related: [admin-auth](admin-auth.md), [data-model](data-model.md), [dns-providers](dns-providers.md), [security](security.md)
+[Index](README.md) · Related: [admin-auth](admin-auth.md), [admin-ui](admin-ui.md), [data-model](data-model.md), [dns-providers](dns-providers.md), [security](security.md)
 
 All under `/api/admin`, JSON, session required ([admin-auth](admin-auth.md)). Validation errors → `400 {"error": "path: message; …"}`.
 
@@ -24,9 +24,11 @@ All under `/api/admin`, JSON, session required ([admin-auth](admin-auth.md)). Va
 | Method & path | Body | Result |
 | --- | --- | --- |
 | `GET /access-points`, `GET /access-points/:id` | | `{id, provides, createdAt, updatedAt}` — no key, no hash |
-| `POST /access-points` | `{id, provides: {suffix: zoneProviderId}}` (≤ 100 entries) | `201 {accessPoint, key}`; the **key is returned only here** |
+| `POST /access-points` | `{id, provides: {suffix: zoneProviderId}}` (≤ 100 entries) | `201 {accessPoint, key}` — plaintext key shown once |
 | `PUT /access-points/:id` | `{provides}` — replaces the whole mapping | `200` |
 | `POST /access-points/:id/rotate-key` | | `{accessPoint, key}` — new key shown once, old key stops working immediately |
 | `DELETE /access-points/:id` | | `204` |
+
+No API response ever contains an Access Key hash; only Access Point creation and key rotation return a plaintext Access Key (once).
 
 Suffixes are normalized ([domain-rules](domain-rules.md)); unknown zone provider ids, invalid suffixes, or duplicates after normalization → `400`.

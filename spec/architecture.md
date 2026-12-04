@@ -1,6 +1,6 @@
 # Architecture
 
-[Index](README.md) · Related: [configuration](configuration.md), [acmeproxy-protocol](acmeproxy-protocol.md), [admin-api](admin-api.md), [dns-providers](dns-providers.md)
+[Index](README.md) · Related: [configuration](configuration.md), [acmeproxy-protocol](acmeproxy-protocol.md), [admin-api](admin-api.md), [admin-ui](admin-ui.md), [dns-providers](dns-providers.md)
 
 A single Cloudflare Worker (Hono, TypeScript) plus a static Svelte admin UI served via Workers Static Assets. D1 stores all application data; env vars / Worker Secrets hold system configuration.
 
@@ -38,3 +38,10 @@ src/lib/              crypto, fqdn, http helpers, errors
 web/                  Svelte UI (built to web/dist)
 migrations/           D1 SQL migrations
 ```
+
+## Development and testing
+
+- `pnpm test` runs Vitest inside the Workers runtime (`@cloudflare/vitest-plugin`) against an in-memory D1 database initialized from `migrations/`. Outbound `fetch` is stubbed with `vi.spyOn(globalThis, "fetch")` (see `test/helpers.ts`); tests never touch the network.
+- `pnpm test:web` runs the frontend test suite in Vitest (`web/vitest.config.ts`) with `jsdom` and `@testing-library/svelte`, including `@ui-sdk/core` agent-readiness tests against an in-memory backend stub (`web/src/__tests__/backend.ts`).
+- `pnpm typecheck` runs `tsc` for Worker and tests, `tsc` for Node-side files (`vitest.config.ts`, `scripts/`), and `svelte-check` for the UI.
+- `pnpm dev` builds the UI and starts `wrangler dev`; local runs require `.dev.vars` (see `.dev.vars.example`) and `pnpm db:migrate:local`.

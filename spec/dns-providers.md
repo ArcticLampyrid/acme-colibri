@@ -8,7 +8,7 @@ A `ProviderDefinition` has `type`, `label`, `fields` (`{name, label, secret}`) a
 
 `fields` is the single source of truth: the admin API derives its strict zod validation from it (non-secret fields → stored `config`, secret fields → encrypted `secrets`), `GET /api/admin/provider-types` exposes it, and the UI renders its form from it.
 
-**Adding a provider:** implement a definition in `src/providers/<name>.ts`, add it to the list in `src/providers/index.ts`. No schema change is needed.
+**Adding a provider:** implement a definition in `src/providers/<name>.ts`, add a registry entry in `src/providers/index.ts`, add tests, and document the provider in this file. No schema change is needed.
 
 ## Cloudflare (`type: cloudflare`)
 
