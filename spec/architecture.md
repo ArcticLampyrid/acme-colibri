@@ -33,7 +33,9 @@ src/acmeproxy/        auth (Basic), protocol (body parsing), authorize (suffix -
 src/auth/             jwt, session cookies, oidc flow, middleware, routes
 src/admin/            zone provider + access point CRUD
 src/db/               D1 queries (row <-> typed objects)
-src/providers/        provider registry, types, cloudflare
+src/providers/        registry (index.ts), types, defineProvider (define.ts), one file per provider
+src/providers/shared/ cross-provider primitives only: HTTP client, TXT/zone records, pagination, RRset
+                      transitions, signing primitives + SigV4, OAuth token cache + client_credentials
 src/lib/              crypto, fqdn, http helpers, errors
 web/                  Svelte UI (built to web/dist)
 migrations/           D1 SQL migrations
@@ -41,7 +43,7 @@ migrations/           D1 SQL migrations
 
 ## Development and testing
 
-- `pnpm test` runs Vitest inside the Workers runtime (`@cloudflare/vitest-plugin`) against an in-memory D1 database initialized from `migrations/`. Outbound `fetch` is stubbed with `vi.spyOn(globalThis, "fetch")` (see `test/helpers.ts`); tests never touch the network.
+- `pnpm test` runs Vitest inside the Workers runtime (`@cloudflare/vitest-plugin`) against an in-memory D1 database initialized from `migrations/`. Outbound `fetch` is stubbed with `vi.spyOn(globalThis, "fetch")` (`stubFetch` in `test/helpers.ts` records method, URL, headers, raw body and parsed JSON; `routes` dispatches on `"METHOD origin/path"`); tests never touch the network. Provider tests live in `test/providers/` (one file per provider plus shared helpers and the registry) and call provider definitions directly; the full `/present` → upstream path is covered once with Cloudflare in `test/acmeproxy.test.ts`.
 - `pnpm test:web` runs the frontend test suite in Vitest (`web/vitest.config.ts`) with `jsdom` and `@testing-library/svelte`, including `@ui-sdk/core` agent-readiness tests against an in-memory backend stub (`web/src/__tests__/backend.ts`).
 - `pnpm typecheck` runs `tsc` for Worker and tests, `tsc` for Node-side files (`vitest.config.ts`, `scripts/`), and `svelte-check` for the UI.
 - `pnpm dev` builds the UI and starts `wrangler dev`; local runs require `.dev.vars` (see `.dev.vars.example`) and `pnpm db:migrate:local`.

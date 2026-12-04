@@ -1,6 +1,6 @@
 # ACME proxy protocol
 
-[Index](README.md) · Related: [domain-rules](domain-rules.md), [dns-providers](dns-providers.md), [data-model](data-model.md), [security](security.md)
+[Index](README.md) · Related: [domain-rules](domain-rules.md), [dns-providers](dns-providers.md), [data-model](data-model.md), [security](security.md), [architecture](architecture.md)
 
 Compatible with acmeproxy clients and Lego's `httpreq` provider (standard and raw modes).
 
@@ -31,7 +31,7 @@ Detection: a body with `keyAuth` and no `fqdn` is raw, anything else is validate
 1. Authenticate → `401`.
 2. Parse/validate body, normalize name ([domain-rules](domain-rules.md)) → `400` (bad JSON/form body, bad shape, invalid name, invalid value).
 3. Authorize: name must be `_acme-challenge.<domain>` and `<domain>` must fall under one of the access point's suffixes (longest match wins) → `403` otherwise.
-4. Load the matched zone provider, decrypt its secrets, call the provider ([dns-providers](dns-providers.md)). Upstream failure → `502 {"error": "<safe message>"}` (never contains credentials).
+4. Load the matched zone provider, decrypt its secrets, call the provider ([dns-providers](dns-providers.md)). Upstream failure → `502 {"error": "<message>"}`: the provider name and the error detail of the upstream ([security](security.md#other-measures)).
 5. Success → `200 {"fqdn": "<normalized name>.", "value": "<txt>"}`.
 
 Example (Lego standard mode): `HTTPREQ_ENDPOINT=https://acme.example.com HTTPREQ_USERNAME=ap1 HTTPREQ_PASSWORD=<key> lego --dns httpreq -d example.com -d '*.example.com' -m you@example.com run`. Lego's raw mode remains supported but is not needed for this proxy.

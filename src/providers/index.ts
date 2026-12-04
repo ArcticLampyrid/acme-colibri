@@ -1,14 +1,68 @@
 import { z } from "zod";
 import { decryptJson } from "../lib/crypto";
 import { normalizeFqdn } from "../lib/fqdn";
+import { alidns } from "./alidns";
+import { azuredns } from "./azuredns";
+import { bunny } from "./bunny";
 import { cloudflare } from "./cloudflare";
+import { desec } from "./desec";
+import { digitalocean } from "./digitalocean";
+import { dnsimple } from "./dnsimple";
+import { domeneshop } from "./domeneshop";
+import { gandiv5 } from "./gandiv5";
+import { gcloud } from "./gcloud";
+import { godaddyv3 } from "./godaddyv3";
+import { hetzner } from "./hetzner";
+import { huaweicloud } from "./huaweicloud";
+import { ionos } from "./ionos";
+import { lightsail } from "./lightsail";
+import { linode } from "./linode";
+import { luadns } from "./luadns";
+import { netlify } from "./netlify";
+import { ovh } from "./ovh";
+import { pdns } from "./pdns";
+import { porkbun } from "./porkbun";
+import { route53 } from "./route53";
+import { scaleway } from "./scaleway";
+import { technitium } from "./technitium";
+import { tencentcloud } from "./tencentcloud";
+import { vercel } from "./vercel";
+import { vultr } from "./vultr";
 import type { DnsProvider, ProviderDefinition, ProviderField } from "./types";
 
 /**
  * Register new providers here (any order; the list is sorted by label).
  * Everything else (validation, encryption, UI form) derives from `fields`.
  */
-const definitions: readonly ProviderDefinition[] = [cloudflare].toSorted((a, b) =>
+const definitions: readonly ProviderDefinition[] = [
+  alidns,
+  azuredns,
+  bunny,
+  cloudflare,
+  desec,
+  digitalocean,
+  dnsimple,
+  domeneshop,
+  gandiv5,
+  gcloud,
+  godaddyv3,
+  hetzner,
+  huaweicloud,
+  ionos,
+  lightsail,
+  linode,
+  luadns,
+  netlify,
+  ovh,
+  pdns,
+  porkbun,
+  route53,
+  scaleway,
+  technitium,
+  tencentcloud,
+  vercel,
+  vultr,
+].toSorted((a, b) =>
   a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
 );
 

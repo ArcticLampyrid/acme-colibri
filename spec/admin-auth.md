@@ -1,6 +1,6 @@
 # Admin authentication
 
-[Index](README.md) · Related: [configuration](configuration.md), [admin-api](admin-api.md), [admin-ui](admin-ui.md), [security](security.md)
+[Index](README.md) · Related: [configuration](configuration.md), [admin-api](admin-api.md), [admin-ui](admin-ui.md), [security](security.md), [architecture](architecture.md)
 
 Mode is chosen by configuration ([configuration](configuration.md)): OIDC (primary), passcode (fallback), or disabled. Both modes end in the same session cookie.
 
