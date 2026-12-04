@@ -1,6 +1,6 @@
 # Data model
 
-[Index](README.md) · Related: [security](security.md), [domain-rules](domain-rules.md), [dns-providers](dns-providers.md), [admin-api](admin-api.md)
+[Index](README.md) · Related: [security](security.md), [domain-rules](domain-rules.md), [dns-providers](dns-providers.md), [admin-api](admin-api.md), [acmeproxy-protocol](acmeproxy-protocol.md)
 
 Schema: `migrations/0001_init.sql` (D1, foreign keys enforced). Timestamps are ISO-8601 UTC strings. D1 schema changes go in a new numbered file in `migrations/` (never edit applied migrations); update this document when the schema changes.
 
@@ -10,7 +10,7 @@ Zone Provider IDs and Access IDs are user-defined, immutable, and match `^[a-z0-
 
 ## Zone Provider (`zone_providers`)
 
-A named set of upstream credentials: `id`, `type` (e.g. `cloudflare`), `config` (JSON of the **non-secret** fields), `secrets_enc` (AES-GCM envelope of the **secret** fields, see [security](security.md)). Which fields exist and which are secret is defined by the provider ([dns-providers](dns-providers.md)).
+A named set of upstream credentials: `id`, `type` (e.g. `cloudflare`), `config` (JSON of the **non-secret** fields), `secrets_enc` (AES-GCM envelope of the **secret** fields, see [security](security.md)). Which fields exist and which are secret is defined by the provider ([dns-providers](dns-providers.md)); unset optional fields are absent from both JSON objects.
 
 Example: `cf-zone-main` = cloudflare, config `{zone_id}`, secrets `{api_token}`.
 

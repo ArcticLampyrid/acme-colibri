@@ -79,7 +79,7 @@ describe("zone providers", () => {
     expect((await post({ id: "z2", type: "cloudflare", config: { zone_id: "a" }, secrets: { api_token: "t" } })).status).toBe(409);
   });
 
-  it("patches config and rotates a secret independently", async () => {
+  it("patches config and rotates a secret independently; required fields cannot be cleared", async () => {
     const { overrides, cookie, key } = await seed();
     const h = { Cookie: cookie, "Content-Type": "application/json" };
     const patch = (b: unknown) => request("/api/admin/zone-providers/cf-main", { method: "PATCH", headers: h, body: JSON.stringify(b) }, overrides);
@@ -89,6 +89,7 @@ describe("zone providers", () => {
     expect((await patch({ secrets: { api_token: "new-token" } })).status).toBe(200);
     expect((await patch({ secrets: { bogus: "x" } })).status).toBe(400);
     expect((await patch({ config: { zone_id: " " } })).status).toBe(400);
+    expect((await patch({ config: { zone_id: null } })).status).toBe(400);
     expect(key).toBeTruthy();
   });
 
@@ -107,12 +108,12 @@ describe("zone providers", () => {
   it("lists provider types with field metadata", async () => {
     const { overrides, cookie } = await seed();
     const res = await request("/api/admin/provider-types", { headers: { Cookie: cookie } }, overrides);
-    expect(await res.json()).toEqual([
+    expect(await res.json()).toContainEqual(
       expect.objectContaining({ type: "cloudflare", fields: [
         { name: "zone_id", label: "Zone ID", secret: false },
         { name: "api_token", label: "API Token (DNS:Edit)", secret: true },
       ] }),
-    ]);
+    );
   });
 });
 

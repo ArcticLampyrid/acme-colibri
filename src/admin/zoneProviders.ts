@@ -13,7 +13,7 @@ import {
 import { decryptJson, encryptJson } from "../lib/crypto";
 import { HttpError } from "../lib/errors";
 import { readJson, validate } from "../lib/http";
-import { fieldSchemas, getProviderDefinition, listProviderTypes, secretsAad } from "../providers";
+import { fieldSchemas, getProviderDefinition, listProviderTypes, mergeFieldValues, secretsAad } from "../providers";
 import { idSchema } from "./schemas";
 
 /** API representation. Secrets are never included - only the non-secret `config`. */
@@ -78,7 +78,10 @@ zoneProviderRoutes.post("/zone-providers", async (c) => {
   return c.json(toResponse(row), 201);
 });
 
-/** Partial update: omitted config/secret fields keep their stored values (secrets can be rotated without re-entering the rest). */
+/**
+ * Partial update: omitted config/secret fields keep their stored values (secrets can be rotated without
+ * re-entering the rest); `null` clears an optional field.
+ */
 zoneProviderRoutes.patch("/zone-providers/:id", async (c) => {
   const existing = await requireZoneProvider(c.env.DB, c.req.param("id"));
   const body = validate(updateEnvelope, await readJson(c));
@@ -90,8 +93,8 @@ zoneProviderRoutes.patch("/zone-providers/:id", async (c) => {
   const currentSecrets = (await decryptJson(secretKey, secretsAad(existing.id), existing.secretsEnc)) as Record<string, string>;
   const row: ZoneProviderRow = {
     ...existing,
-    config: { ...existing.config, ...configPatch },
-    secretsEnc: await encryptJson(secretKey, secretsAad(existing.id), { ...currentSecrets, ...secretsPatch }),
+    config: mergeFieldValues(existing.config, configPatch),
+    secretsEnc: await encryptJson(secretKey, secretsAad(existing.id), mergeFieldValues(currentSecrets, secretsPatch)),
     updatedAt: new Date().toISOString(),
   };
   await updateZoneProvider(c.env.DB, row);

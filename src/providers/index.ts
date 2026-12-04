@@ -1,10 +1,16 @@
 import { z } from "zod";
 import { decryptJson } from "../lib/crypto";
+import { normalizeFqdn } from "../lib/fqdn";
 import { cloudflare } from "./cloudflare";
 import type { DnsProvider, ProviderDefinition, ProviderField } from "./types";
 
-/** Register new providers here; everything else (validation, encryption, UI form) derives from `fields`. */
-const definitions: readonly ProviderDefinition[] = [cloudflare];
+/**
+ * Register new providers here (any order; the list is sorted by label).
+ * Everything else (validation, encryption, UI form) derives from `fields`.
+ */
+const definitions: readonly ProviderDefinition[] = [cloudflare].toSorted((a, b) =>
+  a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
+);
 
 export const listProviderTypes = () =>
   definitions.map(({ type, label, fields }) => ({ type, label, fields }));
@@ -26,23 +32,73 @@ export async function instantiateProvider(
   return def.create({ ...row.config, ...secrets });
 }
 
-const fieldValue = z.string().trim().min(1).max(2048);
-const shapeOf = (fields: readonly ProviderField[]) =>
-  Object.fromEntries(fields.map((f) => [f.name, fieldValue]));
+const MAX_LENGTH = 2048;
+const MULTILINE_MAX_LENGTH = 16384;
 
-type FieldValues = z.ZodType<Record<string, string>>;
+/** An `https:` base URL without credentials, query or fragment, so paths can be appended safely. */
+const isHttpsBaseUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash && !/[?#]/.test(value);
+  } catch {
+    return false;
+  }
+};
+
+/** `.` and `..` would be resolved as path segments when a value is used in an upstream URL path. */
+const NOT_DOT_SEGMENT = /^(?!\.{1,2}$)/s;
+
+function valueSchema(field: ProviderField) {
+  const text = z.string().trim().min(1).regex(NOT_DOT_SEGMENT, "must not be . or ..");
+  const value = field.multiline
+    ? text.max(MULTILINE_MAX_LENGTH)
+    : text.max(MAX_LENGTH).regex(/^[^\r\n]*$/, "must be a single line");
+  switch (field.format) {
+    case "domain":
+      return value.transform((v, ctx) => {
+        try {
+          return normalizeFqdn(v);
+        } catch {
+          ctx.addIssue({ code: "custom", message: "must be a valid domain name" });
+          return z.NEVER;
+        }
+      });
+    case "https_base_url":
+      return value.refine(isHttpsBaseUrl, "must be an https:// URL without credentials, query or fragment");
+    default:
+      return value;
+  }
+}
+
+/** `null` is accepted only in a `PATCH`, and only for optional fields: it clears the stored value. */
+const fieldSchema = (field: ProviderField, partial: boolean) => {
+  const value = valueSchema(field);
+  if (!partial) return field.optional ? value.optional() : value;
+  return field.optional ? value.nullable().optional() : value.optional();
+};
+
+type FieldSchemas<V> = { config: z.ZodType<Record<string, V>>; secrets: z.ZodType<Record<string, V>> };
 
 /**
- * Zod schemas for the non-secret (`config`) and secret (`secrets`) halves of a provider's fields.
- * With `partial`, any subset of the fields is accepted (parsed objects never contain undefined values).
+ * Strict zod schemas for the non-secret (`config`) and secret (`secrets`) halves of a provider's fields.
+ * Without `partial` (create), required fields must be present. With `partial` (`PATCH`), any subset is
+ * accepted and optional fields may be `null`. Parsed objects never contain undefined values.
  */
-export function fieldSchemas(
-  def: ProviderDefinition,
-  { partial }: { partial: boolean },
-): { config: FieldValues; secrets: FieldValues } {
-  const build = (secret: boolean): FieldValues => {
-    const obj = z.object(shapeOf(def.fields.filter((f) => f.secret === secret))).strict();
-    return (partial ? obj.partial() : obj) as FieldValues;
-  };
+export function fieldSchemas(def: ProviderDefinition, opts: { partial: false }): FieldSchemas<string>;
+export function fieldSchemas(def: ProviderDefinition, opts: { partial: true }): FieldSchemas<string | null>;
+export function fieldSchemas(def: ProviderDefinition, { partial }: { partial: boolean }): FieldSchemas<string | null> {
+  const build = (secret: boolean) =>
+    z
+      .object(Object.fromEntries(def.fields.filter((f) => f.secret === secret).map((f) => [f.name, fieldSchema(f, partial)])))
+      .strict() as z.ZodType<Record<string, string | null>>;
   return { config: build(false), secrets: build(true) };
 }
+
+/** Apply a validated `PATCH` half: omitted fields keep their value, `null` removes it. */
+export const mergeFieldValues = (
+  current: Record<string, string>,
+  patch: Record<string, string | null>,
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries({ ...current, ...patch }).filter((entry): entry is [string, string] => entry[1] !== null),
+  );
