@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Bindings } from "./env";
+import type { AppEnvVars } from "./env";
 
 export type OidcConfig = {
   issuer: string;
@@ -23,6 +23,15 @@ export type AppConfig = {
   auth: AuthConfig;
 };
 
+/** Invalid configuration. The message names the offending fields, never their values. */
+export class ConfigError extends Error {}
+
+const parse = <T extends z.ZodType>(schema: T, data: unknown): z.output<T> => {
+  const result = schema.safeParse(data);
+  if (result.success) return result.data;
+  throw new ConfigError(result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+};
+
 const blank = (v: string | undefined) => (v?.trim() ? v.trim() : undefined);
 const csv = (v: string | undefined, lower = false): string[] =>
   (v ?? "")
@@ -41,9 +50,9 @@ const baseSchema = z.object({
   sessionTtlSeconds: z.coerce.number().int().min(60).max(30 * 24 * 3600),
 });
 
-function parseAuth(env: Bindings): AuthConfig {
+function parseAuth(env: AppEnvVars): AuthConfig {
   if (blank(env.OIDC_ISSUER)) {
-    const { issuer, clientId, clientSecret } = oidcSchema.parse({
+    const { issuer, clientId, clientSecret } = parse(oidcSchema, {
       issuer: blank(env.OIDC_ISSUER)!.replace(/\/+$/, ""),
       clientId: blank(env.OIDC_CLIENT_ID),
       clientSecret: blank(env.OIDC_CLIENT_SECRET),
@@ -67,9 +76,9 @@ function parseAuth(env: Bindings): AuthConfig {
   return { mode: "disabled" };
 }
 
-/** Validate bindings once per request. Throws a `ZodError`/`Error` on misconfiguration. */
-export function parseConfig(env: Bindings): AppConfig {
-  const base = baseSchema.parse({
+/** Validate the app variables (per request on the Worker, once at startup in Docker). Throws `ConfigError`. */
+export function parseConfig(env: AppEnvVars): AppConfig {
+  const base = parse(baseSchema, {
     secretKey: env.SECRET_KEY,
     sessionTtlSeconds: blank(env.SESSION_TTL_SECONDS) ?? 8 * 3600,
   });

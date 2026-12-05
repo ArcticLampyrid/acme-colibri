@@ -7,7 +7,7 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
-        main: "./src/index.ts",
+        main: "./src/entries/worker.ts",
         miniflare: {
           compatibilityDate: "2026-08-01",
           d1Databases: ["DB"],

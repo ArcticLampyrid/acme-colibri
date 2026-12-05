@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vitest.config.ts"]
+  "include": ["vitest.config.ts", "drizzle.config.ts"]
 }

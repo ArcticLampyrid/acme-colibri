@@ -1,82 +1,68 @@
-export type AccessPointRow = {
-  /** The user-defined Access ID. */
-  id: string;
-  /** Hex SHA-256 of the Access Key. */
-  keyHash: string;
+import { eq } from "drizzle-orm";
+import type { Database } from "./database";
+import { accessPointDomains, accessPoints } from "./schema";
+
+export type AccessPointRow = typeof accessPoints.$inferSelect & {
   /** Normalized domain suffix -> zone provider id. */
   provides: Record<string, string>;
-  createdAt: string;
-  updatedAt: string;
 };
 
-type RawAp = { id: string; key_hash: string; created_at: string; updated_at: string };
-type RawDomain = { access_point_id: string; suffix: string; zone_provider_id: string };
+type DomainRow = typeof accessPointDomains.$inferSelect;
 
-const assemble = (aps: RawAp[], domains: RawDomain[]): AccessPointRow[] =>
+const assemble = (aps: (typeof accessPoints.$inferSelect)[], domains: DomainRow[]): AccessPointRow[] =>
   aps.map((ap) => ({
-    id: ap.id,
-    keyHash: ap.key_hash,
+    ...ap,
     provides: Object.fromEntries(
-      domains.filter((d) => d.access_point_id === ap.id).map((d) => [d.suffix, d.zone_provider_id]),
+      domains.filter((d) => d.accessPointId === ap.id).map((d) => [d.suffix, d.zoneProviderId]),
     ),
-    createdAt: ap.created_at,
-    updatedAt: ap.updated_at,
   }));
 
-export async function listAccessPoints(db: D1Database): Promise<AccessPointRow[]> {
-  const [aps, domains] = await db.batch<RawAp | RawDomain>([
-    db.prepare("SELECT * FROM access_points ORDER BY id"),
-    db.prepare("SELECT * FROM access_point_domains ORDER BY access_point_id, suffix"),
+/** Both reads run in one batch, so they see one snapshot. */
+export async function listAccessPoints(db: Database): Promise<AccessPointRow[]> {
+  const [aps, domains] = await db.batch([
+    db.select().from(accessPoints).orderBy(accessPoints.id),
+    db.select().from(accessPointDomains).orderBy(accessPointDomains.accessPointId, accessPointDomains.suffix),
   ]);
-  return assemble(aps!.results as RawAp[], domains!.results as RawDomain[]);
+  return assemble(aps, domains);
 }
 
-export async function getAccessPoint(db: D1Database, id: string): Promise<AccessPointRow | null> {
-  const [aps, domains] = await db.batch<RawAp | RawDomain>([
-    db.prepare("SELECT * FROM access_points WHERE id = ?").bind(id),
-    db.prepare("SELECT * FROM access_point_domains WHERE access_point_id = ? ORDER BY suffix").bind(id),
+export async function getAccessPoint(db: Database, id: string): Promise<AccessPointRow | undefined> {
+  const [aps, domains] = await db.batch([
+    db.select().from(accessPoints).where(eq(accessPoints.id, id)),
+    db.select().from(accessPointDomains).where(eq(accessPointDomains.accessPointId, id)).orderBy(accessPointDomains.suffix),
   ]);
-  return assemble(aps!.results as RawAp[], domains!.results as RawDomain[])[0] ?? null;
+  return assemble(aps, domains)[0];
 }
 
-const insertDomains = (db: D1Database, id: string, provides: Record<string, string>) =>
-  Object.entries(provides).map(([suffix, zoneId]) =>
-    db
-      .prepare("INSERT INTO access_point_domains (access_point_id, suffix, zone_provider_id) VALUES (?, ?, ?)")
-      .bind(id, suffix, zoneId),
+/** One statement per row: D1 limits a statement to 100 bound parameters. */
+const insertDomains = (db: Database, accessPointId: string, provides: Record<string, string>) =>
+  Object.entries(provides).map(([suffix, zoneProviderId]) =>
+    db.insert(accessPointDomains).values({ accessPointId, suffix, zoneProviderId }),
   );
 
-/** Atomic (D1 batch = one transaction). */
-export async function insertAccessPoint(db: D1Database, row: AccessPointRow): Promise<void> {
-  await db.batch([
-    db
-      .prepare("INSERT INTO access_points (id, key_hash, created_at, updated_at) VALUES (?, ?, ?, ?)")
-      .bind(row.id, row.keyHash, row.createdAt, row.updatedAt),
-    ...insertDomains(db, row.id, row.provides),
-  ]);
+/** Atomic (one batch). */
+export async function insertAccessPoint(db: Database, { provides, ...accessPoint }: AccessPointRow): Promise<void> {
+  await db.batch([db.insert(accessPoints).values(accessPoint), ...insertDomains(db, accessPoint.id, provides)]);
 }
 
 /** Replace the whole `provides` mapping atomically. */
 export async function replaceProvides(
-  db: D1Database,
+  db: Database,
   id: string,
   provides: Record<string, string>,
   updatedAt: string,
 ): Promise<void> {
   await db.batch([
-    db.prepare("DELETE FROM access_point_domains WHERE access_point_id = ?").bind(id),
+    db.delete(accessPointDomains).where(eq(accessPointDomains.accessPointId, id)),
     ...insertDomains(db, id, provides),
-    db.prepare("UPDATE access_points SET updated_at = ? WHERE id = ?").bind(updatedAt, id),
+    db.update(accessPoints).set({ updatedAt }).where(eq(accessPoints.id, id)),
   ]);
 }
 
-export async function setKeyHash(db: D1Database, id: string, keyHash: string, updatedAt: string): Promise<void> {
-  await db
-    .prepare("UPDATE access_points SET key_hash = ?, updated_at = ? WHERE id = ?")
-    .bind(keyHash, updatedAt, id)
-    .run();
+export async function setKeyHash(db: Database, id: string, keyHash: string, updatedAt: string): Promise<void> {
+  await db.update(accessPoints).set({ keyHash, updatedAt }).where(eq(accessPoints.id, id));
 }
 
-export async function deleteAccessPoint(db: D1Database, id: string): Promise<void> {
-  await db.prepare("DELETE FROM access_points WHERE id = ?").bind(id).run();
+export async function deleteAccessPoint(db: Database, id: string): Promise<void> {
+  await db.delete(accessPoints).where(eq(accessPoints.id, id));
 }

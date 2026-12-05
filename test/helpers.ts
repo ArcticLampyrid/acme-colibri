@@ -1,7 +1,6 @@
 import { env as workerEnv } from "cloudflare:workers";
 import { vi } from "vitest";
-import app from "../src/app";
-import type { Bindings } from "../src/env";
+import app, { type Bindings } from "../src/entries/worker";
 
 export const ORIGIN = "https://colibri.test";
 

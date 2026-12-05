@@ -1,3 +1,4 @@
+import type { Database } from "../db/database";
 import { getAccessPoint, type AccessPointRow } from "../db/accessPoints";
 import { sha256Hex, timingSafeEqualStr } from "../lib/crypto";
 
@@ -20,7 +21,7 @@ export function parseBasicAuth(header: string | undefined): [string, string] | n
 
 /** Resolve the access point for the presented Access ID + Key, or `null`. */
 export async function authenticateAccessPoint(
-  db: D1Database,
+  db: Database,
   authorization: string | undefined,
 ): Promise<AccessPointRow | null> {
   const credentials = parseBasicAuth(authorization);

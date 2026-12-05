@@ -1,8 +1,9 @@
-/** Worker bindings: D1, static assets, secrets and plain vars (see spec/configuration.md). */
-export type Bindings = {
-  DB: D1Database;
-  ASSETS?: Fetcher;
-  SECRET_KEY: string;
+/**
+ * Runtime-agnostic application variables and secrets (see spec/configuration.md). The Worker reads them
+ * from its bindings, Docker from `process.env`; `parseConfig` validates them.
+ */
+export type AppEnvVars = {
+  SECRET_KEY?: string;
   ADMIN_PASSWORD?: string;
   OIDC_ISSUER?: string;
   OIDC_CLIENT_ID?: string;

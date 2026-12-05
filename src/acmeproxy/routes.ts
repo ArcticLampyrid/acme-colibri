@@ -23,7 +23,7 @@ export const acmeProxyRoutes = new Hono<AppEnv>();
 
 for (const [path, action] of Object.entries(actions)) {
   acmeProxyRoutes.post(`/${path}`, async (c) => {
-    const accessPoint = await authenticateAccessPoint(c.env.DB, c.req.header("Authorization"));
+    const accessPoint = await authenticateAccessPoint(c.var.db, c.req.header("Authorization"));
     if (!accessPoint) {
       throw new HttpError(401, "invalid Access ID or Access Key", { "WWW-Authenticate": 'Basic realm="acme-colibri"' });
     }
@@ -31,7 +31,7 @@ for (const [path, action] of Object.entries(actions)) {
     const { fqdn, value } = await toTxtRecordRequest(await readRequestBody(c.req.raw));
     const zoneProviderId = resolveZoneProviderId(accessPoint, fqdn);
 
-    const zoneProvider = await getZoneProvider(c.env.DB, zoneProviderId);
+    const zoneProvider = await getZoneProvider(c.var.db, zoneProviderId);
     if (!zoneProvider) throw new Error(`access point "${accessPoint.id}" references missing zone provider "${zoneProviderId}"`);
 
     try {

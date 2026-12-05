@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../app";
+import type { Database } from "../db/database";
 import {
   accessPointsUsingZoneProvider,
   deleteZoneProvider,
@@ -31,7 +32,7 @@ const definitionOf = (type: string) => {
   return def;
 };
 
-const requireZoneProvider = async (db: D1Database, id: string) => {
+const requireZoneProvider = async (db: Database, id: string) => {
   const row = await getZoneProvider(db, id);
   if (!row) throw new HttpError(404, `zone provider "${id}" not found`);
   return row;
@@ -51,11 +52,11 @@ export const zoneProviderRoutes = new Hono<AppEnv>();
 zoneProviderRoutes.get("/provider-types", (c) => c.json(listProviderTypes()));
 
 zoneProviderRoutes.get("/zone-providers", async (c) =>
-  c.json((await listZoneProviders(c.env.DB)).map(toResponse)),
+  c.json((await listZoneProviders(c.var.db)).map(toResponse)),
 );
 
 zoneProviderRoutes.get("/zone-providers/:id", async (c) =>
-  c.json(toResponse(await requireZoneProvider(c.env.DB, c.req.param("id")))),
+  c.json(toResponse(await requireZoneProvider(c.var.db, c.req.param("id")))),
 );
 
 zoneProviderRoutes.post("/zone-providers", async (c) => {
@@ -64,7 +65,7 @@ zoneProviderRoutes.post("/zone-providers", async (c) => {
   const config = validate(schemas.config, rest.config ?? {});
   const secrets = validate(schemas.secrets, rest.secrets ?? {});
 
-  if (await getZoneProvider(c.env.DB, id)) throw new HttpError(409, `zone provider "${id}" already exists`);
+  if (await getZoneProvider(c.var.db, id)) throw new HttpError(409, `zone provider "${id}" already exists`);
   const now = new Date().toISOString();
   const row: ZoneProviderRow = {
     id,
@@ -74,7 +75,7 @@ zoneProviderRoutes.post("/zone-providers", async (c) => {
     createdAt: now,
     updatedAt: now,
   };
-  await insertZoneProvider(c.env.DB, row);
+  await insertZoneProvider(c.var.db, row);
   return c.json(toResponse(row), 201);
 });
 
@@ -83,7 +84,7 @@ zoneProviderRoutes.post("/zone-providers", async (c) => {
  * re-entering the rest); `null` clears an optional field.
  */
 zoneProviderRoutes.patch("/zone-providers/:id", async (c) => {
-  const existing = await requireZoneProvider(c.env.DB, c.req.param("id"));
+  const existing = await requireZoneProvider(c.var.db, c.req.param("id"));
   const body = validate(updateEnvelope, await readJson(c));
   const schemas = fieldSchemas(definitionOf(existing.type), { partial: true });
   const configPatch = validate(schemas.config, body.config ?? {});
@@ -97,17 +98,17 @@ zoneProviderRoutes.patch("/zone-providers/:id", async (c) => {
     secretsEnc: await encryptJson(secretKey, secretsAad(existing.id), mergeFieldValues(currentSecrets, secretsPatch)),
     updatedAt: new Date().toISOString(),
   };
-  await updateZoneProvider(c.env.DB, row);
+  await updateZoneProvider(c.var.db, row);
   return c.json(toResponse(row));
 });
 
 zoneProviderRoutes.delete("/zone-providers/:id", async (c) => {
   const id = c.req.param("id");
-  await requireZoneProvider(c.env.DB, id);
-  const users = await accessPointsUsingZoneProvider(c.env.DB, id);
+  await requireZoneProvider(c.var.db, id);
+  const users = await accessPointsUsingZoneProvider(c.var.db, id);
   if (users.length > 0) {
     throw new HttpError(409, `zone provider "${id}" is used by access point(s): ${users.join(", ")}`);
   }
-  await deleteZoneProvider(c.env.DB, id);
+  await deleteZoneProvider(c.var.db, id);
   return c.body(null, 204);
 });

@@ -8,6 +8,7 @@ CREATE TABLE zone_providers (
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
+--> statement-breakpoint
 
 -- Access points: Access ID (id) + SHA-256 hash (hex) of the Access Key.
 CREATE TABLE access_points (
@@ -16,6 +17,7 @@ CREATE TABLE access_points (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+--> statement-breakpoint
 
 -- Allowed domain suffix -> zone provider mapping of an access point.
 CREATE TABLE access_point_domains (
@@ -24,5 +26,6 @@ CREATE TABLE access_point_domains (
   zone_provider_id TEXT NOT NULL REFERENCES zone_providers(id) ON DELETE RESTRICT,
   PRIMARY KEY (access_point_id, suffix)
 );
+--> statement-breakpoint
 
 CREATE INDEX idx_access_point_domains_zone ON access_point_domains(zone_provider_id);
