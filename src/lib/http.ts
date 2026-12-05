@@ -12,9 +12,10 @@ export function validate<T extends z.ZodType>(schema: T, data: unknown): z.outpu
   return result.data;
 }
 
+/** Errors of the body stream that are already `HttpError`s (e.g. the Docker listener's `413`) pass through. */
 export const readJson = (c: Context): Promise<unknown> =>
-  c.req.json().catch(() => {
-    throw new HttpError(400, "request body must be JSON");
+  c.req.json().catch((e: unknown) => {
+    throw e instanceof HttpError ? e : new HttpError(400, "request body must be JSON");
   });
 
 export const parseJson = async <T extends z.ZodType>(c: Context, schema: T): Promise<z.output<T>> =>

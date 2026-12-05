@@ -9,7 +9,15 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
+    "isolatedModules": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vitest.config.ts", "drizzle.config.ts"]
+  "include": [
+    "vitest.config.ts",
+    "vitest.docker.config.ts",
+    "drizzle.config.ts",
+    "src/adapters/db-sqlite.ts",
+    "src/entries/docker.ts",
+    "test/docker"
+  ]
 }

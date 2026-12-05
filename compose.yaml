@@ -1,0 +1,18 @@
+# Standalone self-hosting. Put SECRET_KEY and ADMIN_PASSWORD (or OIDC_*) in .env:
+#   cp .dev.vars.example .env
+# Behind a reverse proxy, the proxy's X-Forwarded-Proto / X-Forwarded-Host define the public URL.
+services:
+  acme-colibri:
+    build: .
+    image: acme-colibri
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: ${PORT:-3000}
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

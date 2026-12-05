@@ -3,19 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "acmeproxy-compatible ACME DNS-01 proxy for Cloudflare Workers",
+  "description": "acmeproxy-compatible ACME DNS-01 proxy for Cloudflare Workers or Docker",
   "scripts": {
     "dev": "pnpm run build:web && wrangler dev",
     "dev:web": "vite --config web/vite.config.ts",
     "build:web": "vite build --config web/vite.config.ts",
     "deploy": "pnpm run build:web && wrangler deploy",
+    "build:docker": "pnpm run build:web && esbuild src/entries/docker.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/server.mjs",
+    "start:docker": "node --env-file-if-exists=.env dist/server.mjs",
     "db:migrate:local": "wrangler d1 migrations apply acme-colibri --local",
     "db:migrate:remote": "wrangler d1 migrations apply acme-colibri --remote",
     "db:generate": "drizzle-kit generate",
     "types": "wrangler types",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && svelte-check --tsconfig web/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && svelte-check --tsconfig web/tsconfig.json",
     "test": "vitest run --dir test",
-    "test:web": "vitest run --config web/vitest.config.ts"
+    "test:web": "vitest run --config web/vitest.config.ts",
+    "test:docker": "vitest run --config vitest.docker.config.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

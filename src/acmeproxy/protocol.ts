@@ -18,7 +18,8 @@ export async function readRequestBody(req: Request): Promise<unknown> {
       return Object.fromEntries((await req.formData()).entries());
     }
     return await req.json();
-  } catch {
+  } catch (e) {
+    if (e instanceof HttpError) throw e; // e.g. the Docker listener's 413
     throw new HttpError(400, "request body must be JSON or form-encoded");
   }
 }
