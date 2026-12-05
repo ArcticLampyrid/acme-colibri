@@ -57,10 +57,12 @@
 - Handle multiple language support and localization well.
 
 ## Project Overview
-acme-colibri is a Cloudflare Worker implementing the acmeproxy / Lego httpreq protocol in front of upstream DNS providers, with a Svelte admin UI and D1 storage. Architecture, constraints, and behavior are specified in `/spec/*` (start at [spec/README.md](spec/README.md)); `README.md` is user-facing only and must stay concise.
+acme-colibri implements the acmeproxy / Lego httpreq protocol in front of upstream DNS providers, with a Svelte admin UI. It deploys as a Cloudflare Worker (D1) or a standalone Docker container (Node + local SQLite); both share one core app and Drizzle schema. Architecture, constraints, and behavior are specified in `/spec/*` (start at [spec/README.md](spec/README.md)); `README.md` is user-facing only and must stay concise.
 
 ## Commands
 - `pnpm test` — run the test suite (see [spec/architecture.md](spec/architecture.md) for runtime and stubbing details).
+- `pnpm test:docker` — run the Docker runtime tests (libSQL adapter, Docker app) in plain Node.
 - `pnpm test:web` — run the frontend and `@ui-sdk/core` agent test suite (see [spec/architecture.md](spec/architecture.md)).
-- `pnpm typecheck` — run TypeScript and Svelte type checks across Worker, tests, scripts, and UI.
+- `pnpm typecheck` — run TypeScript and Svelte type checks across Worker, Docker/Node files, tests, and UI.
+- `pnpm build:docker` / `pnpm start:docker` — build the UI + Node server bundle and run it locally (see [spec/architecture.md](spec/architecture.md)).
 - `pnpm dev` — build the UI and start `wrangler dev` locally (see [spec/configuration.md](spec/configuration.md) and [spec/architecture.md](spec/architecture.md) for setup details).

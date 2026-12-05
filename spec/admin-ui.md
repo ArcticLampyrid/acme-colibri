@@ -2,7 +2,7 @@
 
 [Index](README.md) · Related: [admin-api](admin-api.md), [admin-auth](admin-auth.md), [dns-providers](dns-providers.md), [architecture](architecture.md), [domain-rules](domain-rules.md)
 
-Svelte 5 + Vite app in `web/`, built to `web/dist` and served as Workers static assets (`pnpm build:web`; `pnpm dev:web` proxies `/api` to `wrangler dev` on :8787). Built with `@ui-sdk/svelte` and `@ui-sdk/core`, styled with IBM Carbon Design System tokens (right angles, flat surfaces, no gradients, WCAG AA contrast, and responsive table/dialog layouts). Favicons and web manifest assets are generated at build time from the root `favicon.svg` via `@anolilab/unplugin-favicons/vite`.
+Svelte 5 + Vite app in `web/`, built to `web/dist` and served as Workers static assets, or by the Node server in Docker ([architecture](architecture.md#request-routing)) (`pnpm build:web`; `pnpm dev:web` proxies `/api` to `wrangler dev` on :8787). Built with `@ui-sdk/svelte` and `@ui-sdk/core`, styled with IBM Carbon Design System tokens (right angles, flat surfaces, no gradients, WCAG AA contrast, and responsive table/dialog layouts). Favicons and web manifest assets are generated at build time from the root `favicon.svg` via `@anolilab/unplugin-favicons/vite`.
 
 ## Shell, navigation, and localization
 

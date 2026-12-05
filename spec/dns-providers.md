@@ -24,7 +24,7 @@ Every provider is declared with `defineProvider({type, label, fields, create(con
 
 Validation: every value is a string, trimmed, non-empty, within the length limit, and not `.` or `..` (values are used as URL path segments, where those would be resolved). On create, all non-optional fields are required and no other keys are allowed. On `PATCH`, any subset is allowed; omitted fields keep their stored value, and `null` removes an optional field (`null` for a required field → `400`).
 
-**Compatibility:** `type` and field `name`s are stored in D1, so they never change. A field added to an existing provider must be `optional`, because existing rows do not have it. A removed provider type leaves its rows in place; the UI shows them as unknown and blocks editing ([admin-ui](admin-ui.md)).
+**Compatibility:** `type` and field `name`s are stored in the database, so they never change. A field added to an existing provider must be `optional`, because existing rows do not have it. A removed provider type leaves its rows in place; the UI shows them as unknown and blocks editing ([admin-ui](admin-ui.md)).
 
 ## Shared helpers (`src/providers/shared/`)
 
