@@ -8,7 +8,7 @@
 7. Make less but more accurate changes. Avoid making trivial changes that do not add value.
 
 ## Programming Style
-- Taste matters. Form over content; philosophy first, engineering second.
+- Taste matters. Form over expedience; philosophy first, engineering second.
 - Do not write code that merely runs. Write code grounded in programming philosophy, type theory, and orthogonal primitives following MIT Axiomatic Design.
 - Write code that is easy to read and understand.
 - Use PNPM for package management, and PNPX for running packages.
